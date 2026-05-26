@@ -1,0 +1,144 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  STAFF
+  ADMIN
+}
+
+model User {
+  id                  Int                 @id @default(autoincrement())
+  name                String
+  email               String              @unique
+  password            String
+  role                Role                @default(USER)
+  created_at          DateTime            @default(now())
+  refreshToken        String?
+  verifiedAt          DateTime?
+  complaints          Complaints[]
+  assignments         Assignments[]
+  comments            Comments[]
+  complaintActivities ComplaintActivity[]
+  feedbacks           Feedbacks[]
+}
+
+enum Status {
+  PENDING
+  IN_PROGRESS
+  RESOLVED
+  REJECTED
+  CLOSED
+}
+
+enum Priority {
+  URGENT
+  HIGH
+  MEDIUM
+  LOW
+}
+
+model Complaints {
+  id                  Int                 @id @default(autoincrement())
+  user_id             Int
+  user                User                @relation(fields: [user_id], references: [id])
+  category_id         Int
+  category            Categories          @relation(fields: [category_id], references: [id])
+  description         String
+  location            String
+  images              String[]
+  status              Status              @default(PENDING)
+  priority            Priority            @default(MEDIUM)
+  created_at          DateTime            @default(now())
+  deleted_at          DateTime?
+  assignments         Assignments[]
+  feedbacks           Feedbacks[]
+  comments            Comments[]
+  complaintActivities ComplaintActivity[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([created_at])
+  @@index([deleted_at])
+  @@index([user_id])
+}
+
+model Categories {
+  id         Int          @id @default(autoincrement())
+  name       String
+  createdAt  DateTime     @default(now())
+  complaints Complaints[]
+}
+
+enum ActivityType {
+  STATUS_CHANGE
+  PRIORITY_CHANGE
+}
+
+model ComplaintActivity {
+  id           Int        @id @default(autoincrement())
+  complaint_id Int
+  complaint    Complaints @relation(fields: [complaint_id], references: [id])
+
+  type ActivityType
+
+  from_status Status?
+  to_status   Status?
+
+  from_priority Priority?
+  to_priority   Priority?
+
+  changed_by_id Int?
+  changed_by    User? @relation(fields: [changed_by_id], references: [id])
+
+  note       String?
+  created_at DateTime @default(now())
+
+  @@index([complaint_id])
+}
+
+model Assignments {
+  id           Int        @id @default(autoincrement())
+  complaint_id Int
+  complaint    Complaints @relation(fields: [complaint_id], references: [id])
+  staff_id     Int
+  staff        User       @relation(fields: [staff_id], references: [id])
+  assigned_at  DateTime   @default(now())
+
+  @@unique([complaint_id])
+}
+
+model Comments {
+  id           Int        @id @default(autoincrement())
+  complaint_id Int
+  compliant    Complaints @relation(fields: [complaint_id], references: [id])
+  user_id      Int
+  user         User       @relation(fields: [user_id], references: [id])
+  comment      String
+  created_at   DateTime   @default(now())
+}
+
+model Feedbacks {
+  id           Int        @id @default(autoincrement())
+  complaint_id Int
+  complaint    Complaints @relation(fields: [complaint_id], references: [id])
+  user_id      Int
+  user         User       @relation(fields: [user_id], references: [id])
+  rating       Int
+  comment      String
+  created_at   DateTime   @default(now())
+  updated_at   DateTime   @updatedAt
+
+  @@unique([complaint_id, user_id])
+}
